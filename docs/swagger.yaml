@@ -1,0 +1,203 @@
+basePath: /
+definitions:
+  model.InvestmentTargetRequest:
+    properties:
+      annual_return:
+        type: number
+      ticker:
+        type: string
+    type: object
+  model.ManualTransactionRequest:
+    properties:
+      item_name:
+        type: string
+      persona:
+        type: string
+      price:
+        type: number
+      user_id:
+        type: string
+    type: object
+  model.ResolveRequest:
+    properties:
+      decision:
+        type: string
+    type: object
+  model.UserProfileRequest:
+    properties:
+      dependent_count:
+        type: integer
+      investment_targets:
+        items:
+          $ref: '#/definitions/model.InvestmentTargetRequest'
+        type: array
+      monthly_debt:
+        type: number
+      monthly_income:
+        type: number
+      monthly_needs:
+        type: number
+    type: object
+  response.Response:
+    properties:
+      data: {}
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+host: localhost:3000
+info:
+  contact: {}
+  description: Tabungan Amankan Pengeluaran Liar - Behavioral Finance API
+  title: TAMPAR API
+  version: "1.6"
+paths:
+  /api/v1/transactions/{id}/resolve:
+    put:
+      consumes:
+      - application/json
+      description: Finalize transaction as BOUGHT or CANCELED
+      parameters:
+      - description: Transaction ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Decision
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.ResolveRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Resolve transaction decision
+      tags:
+      - Transactions
+  /api/v1/transactions/manual:
+    post:
+      consumes:
+      - application/json
+      description: Evaluate a purchase with manual text input. Returns status, AI
+        feedback, and simulation.
+      parameters:
+      - description: Transaction data with persona
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.ManualTransactionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Submit manual transaction
+      tags:
+      - Transactions
+  /api/v1/transactions/ocr:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Evaluate a purchase from receipt/screenshot image via Gemini Vision
+        OCR.
+      parameters:
+      - description: Receipt/screenshot image
+        in: formData
+        name: image
+        required: true
+        type: file
+      - description: User ID
+        in: formData
+        name: user_id
+        required: true
+        type: string
+      - description: 'AI persona: NORMAL or TIMOTHY_STYLE'
+        in: formData
+        name: persona
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Submit OCR transaction
+      tags:
+      - Transactions
+  /api/v1/users/profile:
+    get:
+      description: Get user profile with calculated SUA and investment targets
+      parameters:
+      - description: User ID (UUID)
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Get user financial profile
+      tags:
+      - Users
+    post:
+      consumes:
+      - application/json
+      description: Upsert user profile with income, needs, debt, dependents, and investment
+        targets
+      parameters:
+      - description: User ID (UUID)
+        in: header
+        name: X-User-ID
+        required: true
+        type: string
+      - description: Profile data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UserProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Create or update user financial profile
+      tags:
+      - Users
+swagger: "2.0"
